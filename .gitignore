@@ -5,3 +5,7 @@ frontend/.env
 dist/
 build/
 *.log
+
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/.env

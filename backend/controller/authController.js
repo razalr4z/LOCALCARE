@@ -18,7 +18,8 @@ const generateToken = (user) => {
 // Register User
 const register = async (req, res) => {
     try {
-        const { name, email, phone, password } = req.body;
+        const { name, phone, password } = req.body;
+        const email = req.body.email?.toLowerCase().trim();
 
         // Check required fields
         if (!name || !email || !phone || !password) {
@@ -41,7 +42,7 @@ const register = async (req, res) => {
 
         // Create user
         const newUser = await User.create({
-            name,
+            name: name.trim(),
             email,
             phone,
             password: hashedPassword,
@@ -66,11 +67,14 @@ const register = async (req, res) => {
     }
 };
 
+
 // Login User
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { password } = req.body;
+        const email = req.body.email?.toLowerCase().trim();
 
+        // Check required fields
         if (!email || !password) {
             return res.status(400).json({
                 message: 'Email and password are required'
@@ -114,11 +118,10 @@ const login = async (req, res) => {
         res.status(500).json({
             message: 'Login failed',
             error: error.message
-
-            
         });
     }
 };
+
 
 module.exports = {
     register,

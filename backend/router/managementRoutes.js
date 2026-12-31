@@ -1,25 +1,35 @@
 
 const express = require('express');
 const router = express.Router();
+const upload = require('../middleware/upload');
 
 const {
     addWardMember,
-    createWardMember,
+    getWardMembers,
+    deleteWardMember,
     getAnnouncements,
     createAnnouncement,
-    getDashboardStats
+    deleteAnnouncement
 } = require('../controller/managementController');
 
 const { protect, authorizeRoles } = require('../middleware/auth');
 
 // Ward Members
-router.get('/ward-members', addWardMember);
+router.get('/ward-members', getWardMembers);
 
 router.post(
     '/ward-members',
     protect,
     authorizeRoles('admin'),
-    createWardMember
+    upload.single('photo'),
+    addWardMember
+);
+
+router.delete(
+    '/ward-members/:id',
+    protect,
+    authorizeRoles('admin'),
+    deleteWardMember
 );
 
 // Announcements
@@ -32,12 +42,11 @@ router.post(
     createAnnouncement
 );
 
-// Dashboard Statistics
-router.get(
-    '/dashboard',
+router.delete(
+    '/announcements/:id',
     protect,
-    authorizeRoles('admin', 'wardMember'),
-    getDashboardStats
+    authorizeRoles('admin'),
+    deleteAnnouncement
 );
 
 module.exports = router;

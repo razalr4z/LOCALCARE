@@ -1,5 +1,6 @@
 
 const Issue = require('../models/Issue');
+const crypto = require('crypto');
 
 // Report a new issue
 const createIssue = async (req, res) => {
@@ -30,6 +31,7 @@ const createIssue = async (req, res) => {
         }
 
         const issue = await Issue.create({
+            complaintId: `LC-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
             userId: req.user.id,
             name,
             phone,
@@ -66,10 +68,17 @@ const createIssue = async (req, res) => {
     }
 };
 
-// Get all issues
+
+// Get all issues (Admin and Ward Member)
 const getAllIssues = async (req, res) => {
     try {
-        const issues = await Issue.find()
+        let filter = {};
+
+        if (req.user.role === 'wardMember') {
+            filter.wardNumber = req.user.wardNumber;
+        }
+
+        const issues = await Issue.find(filter)
             .populate('userId', 'name email')
             .populate('assignedWardMember', 'name email')
             .sort({ createdAt: -1 });
@@ -86,6 +95,7 @@ const getAllIssues = async (req, res) => {
         });
     }
 };
+
 
 // Get logged-in citizen's issues
 const getMyIssues = async (req, res) => {
@@ -107,6 +117,7 @@ const getMyIssues = async (req, res) => {
     }
 };
 
+
 // Get a single issue
 const getIssueById = async (req, res) => {
     try {
@@ -121,6 +132,26 @@ const getIssueById = async (req, res) => {
             });
         }
 
+        // Citizen can only view their own issue
+        if (
+            req.user.role === 'citizen' &&
+            issue.userId._id.toString() !== req.user.id.toString()
+        ) {
+            return res.status(403).json({
+                message: 'You cannot view this issue'
+            });
+        }
+
+        // Ward member can only view issues in their ward
+        if (
+            req.user.role === 'wardMember' &&
+            Number(req.user.wardNumber) !== Number(issue.wardNumber)
+        ) {
+            return res.status(403).json({
+                message: 'You cannot view issues from another ward'
+            });
+        }
+
         res.status(200).json({
             data: issue
         });
@@ -132,6 +163,7 @@ const getIssueById = async (req, res) => {
         });
     }
 };
+
 
 // Update issue status
 const updateIssueStatus = async (req, res) => {
@@ -160,6 +192,13 @@ const updateIssueStatus = async (req, res) => {
             });
         }
 
+        // Only admin or ward member can update status
+        if (!['admin', 'wardMember'].includes(req.user.role)) {
+            return res.status(403).json({
+                message: 'You are not authorized to update issue status'
+            });
+        }
+
         // Ward members can only update issues in their own ward
         if (
             req.user.role === 'wardMember' &&
@@ -175,6 +214,9 @@ const updateIssueStatus = async (req, res) => {
         if (status === 'Resolved') {
             issue.resolvedDate = new Date();
             issue.resolutionDescription = note || '';
+        } else {
+            issue.resolvedDate = undefined;
+            issue.resolutionDescription = '';
         }
 
         issue.timeline.push({
@@ -198,6 +240,7 @@ const updateIssueStatus = async (req, res) => {
         });
     }
 };
+
 
 module.exports = {
     createIssue,

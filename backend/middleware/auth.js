@@ -2,14 +2,13 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-// Verify JWT Token
 const protect = async (req, res, next) => {
     try {
         let token;
 
         if (
             req.headers.authorization &&
-            req.headers.authorization.startsWith('Bearer')
+            req.headers.authorization.startsWith('Bearer ')
         ) {
             token = req.headers.authorization.split(' ')[1];
         }
@@ -34,7 +33,6 @@ const protect = async (req, res, next) => {
         }
 
         req.user = user;
-
         next();
 
     } catch (error) {
@@ -44,10 +42,8 @@ const protect = async (req, res, next) => {
     }
 };
 
-// Check User Role
 const authorizeRoles = (...roles) => {
     return (req, res, next) => {
-
         if (!req.user || !roles.includes(req.user.role)) {
             return res.status(403).json({
                 message: 'You do not have permission to access this resource'
